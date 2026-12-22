@@ -5,4 +5,4 @@
 
 硬體接線的部分，**DHT11 溫濕度感測器**接到 ESP32 的 `GPIO 4`，用來量溫度跟濕度（濕度如果超超過 70.0% 就會警報）；**HC-SR04 超音波感測器**的 Trig 接 `GPIO 5`、`Echo` 接 `GPIO 18`，量水面距離，再用預設桶深 25.0 cm 和滿水距離 8.0 cm 換算成水位百分比；**RGB LED 指示燈**是紅接 `GPIO 2`、綠接 `GPIO 15`，綠燈代表正常、紅燈代表警報，紅綠一起亮的時候黃燈代表警報已經沒有。
 
-主要的程式在 `esp32/main.py`。裡面除了每 5 秒定時把數據跟狀態送出之外，也做了幾層防呆：Wi-Fi 或 MQTT 斷線會自己重新接（重連 Wi-Fi 前會先重置介面，避免出現 `OSError: Wifi Internal State Error`）；DHT11 讀失敗會回傳 null 才不會讓整個程式當掉；HC-SR04 有設定等待上限，沒收到也不會卡死；算出水位百分比時也會把數字鎖在 0% 到 100% 之間，避免出現負數。每輪迴圈都會用 client.check_msg()
+主要的程式在 `esp32/main.py`。裡面除了每 5 秒定時把數據跟狀態送出之外，也做了幾層防呆：Wi-Fi 或 MQTT 斷線會自己重新接（重連 Wi-Fi 前會先重置介面，避免出現 `OSError: Wifi Internal State Error`）；DHT11 讀失敗會回傳 null 才不會讓整個程式當掉；HC-SR04 有設定等待上限，沒收到也不會卡死；算出水位百分比時也會把數字鎖在 0% 到 100% 之間，避免出現負數。每輪迴圈都會用 client.check_msg()檢查有沒有收到網頁按下的指令（`auto` 恢復自動、`silence` 靜音、`test_red` 測紅燈、`test_green` 測綠燈）。Node-RED 那邊（`node-red/flow.json`）是直接把收到的資料轉成 JSON，再用 4 個 function 節點分別處理溫度、濕度、水位與距離，還有狀態文字。
